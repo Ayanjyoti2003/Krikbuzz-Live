@@ -59,6 +59,12 @@
         "projectId": "4fe33ccf-0c18-4701-8a78-d64e3ca893ae"
       }
     },
-    "owner": "ayanjyoti2003"
+    "owner": "ayanjyoti2003",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/4fe33ccf-0c18-4701-8a78-d64e3ca893ae"
+    }
   }
 }

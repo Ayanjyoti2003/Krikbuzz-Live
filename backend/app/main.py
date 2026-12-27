@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -26,6 +27,19 @@ from app.services.match_service import ensure_match
 logger = logging.getLogger(__name__)
 
 
+def _configure_app_logging() -> None:
+    """Ensure app.* INFO startup diagnostics are visible under Uvicorn."""
+    app_logger = logging.getLogger("app")
+    app_logger.setLevel(logging.INFO)
+    if not app_logger.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(
+            logging.Formatter("%(asctime)s %(levelname)s [%(name)s] %(message)s")
+        )
+        app_logger.addHandler(handler)
+    app_logger.propagate = False
+
+
 def _bootstrap_demo_match() -> bool:
     """Verify migrations are applied and ensure the demo match row exists."""
     inspector = inspect(engine)
@@ -38,6 +52,17 @@ def _bootstrap_demo_match() -> bool:
             missing,
         )
         return False
+
+    optional_missing = [
+        name
+        for name in ("innings_summaries", "push_tokens", "push_notification_events")
+        if not inspector.has_table(name)
+    ]
+    if optional_missing:
+        logger.warning(
+            "Optional migration tables %s are missing. Run 'alembic upgrade head' to enable them.",
+            optional_missing,
+        )
 
     db = SessionLocal()
     try:
@@ -55,6 +80,21 @@ def _bootstrap_demo_match() -> bool:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    _configure_app_logging()
+    logger.info(
+        "Starting %s (pid=%d, env=%s, match_id=%s, simulator=%s, interval=%.2fs, "
+        "commentary_worker=%s, push_enabled=%s, ws_require_auth=%s)",
+        settings.APP_NAME,
+        os.getpid(),
+        settings.ENVIRONMENT,
+        settings.DEMO_MATCH_ID,
+        settings.SIMULATOR_ENABLED,
+        settings.SIMULATOR_INTERVAL_SECONDS,
+        settings.COMMENTARY_WORKER_ENABLED,
+        settings.PUSH_NOTIFICATIONS_ENABLED,
+        settings.WS_REQUIRE_AUTH,
+    )
+
     app.state.session_factory = SessionLocal
     app.state.ws_hub = ws_hub
     app.state.ai_gateway = ai_gateway
@@ -74,16 +114,21 @@ async def lifespan(app: FastAPI):
             logger.exception("Failed to bootstrap demo match during startup.")
 
         if ready:
+            logger.info("Database schema ready for match '%s'.", settings.DEMO_MATCH_ID)
             if settings.COMMENTARY_WORKER_ENABLED:
                 await commentary_worker.start()
             if settings.PUSH_NOTIFICATIONS_ENABLED:
                 await push_notifier.start()
-            await demo_simulator.start()
+            started = await demo_simulator.start()
+            logger.info("Demo simulator startup result: started=%s (pid=%d).", started, os.getpid())
         else:
             logger.warning("Demo simulator not started because schema is not ready.")
+    else:
+        logger.warning("Demo simulator skipped because SIMULATOR_ENABLED=false.")
 
     yield
 
+    logger.info("Shutting down %s (pid=%d).", settings.APP_NAME, os.getpid())
     await demo_simulator.stop()
     await push_notifier.stop()
     await innings_summary_manager.stop()
