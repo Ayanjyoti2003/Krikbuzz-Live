@@ -1,0 +1,55 @@
+# Python
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Node / Frontend / Build outputs
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Expo / Mobile generated artifacts
+.expo/
+web-build/
+expo-env.d.ts
+mobile/android/
+mobile/ios/
+
+# IDE / Agent config
+.vscode/
+.idea/
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Keys, certificates & signing credentials
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+
+# Firebase configuration and credentials
+google-services.json
+**/google-services.json
+GoogleService-Info.plist
+*firebase-adminsdk*.json
+service-account*.json
+*-service-account*.json
