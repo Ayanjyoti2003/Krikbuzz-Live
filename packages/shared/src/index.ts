@@ -1,6 +1,7 @@
 export * from "./types/match";
 export * from "./types/predictions";
 export * from "./types/chat";
+export * from "./types/notifications";
 export * from "./api/client";
 export * from "./lib/jwt";
 export * from "./lib/authValidation";

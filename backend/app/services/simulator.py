@@ -217,6 +217,7 @@ class DemoSimulator:
         seed: int = 42,
         commentary_worker: CommentaryWorker | None = None,
         innings_summary_manager: Any | None = None,
+        push_notifier: Any | None = None,
     ) -> None:
         if interval_seconds <= 0:
             raise ValueError("interval_seconds must be > 0")
@@ -224,6 +225,7 @@ class DemoSimulator:
         self._hub = hub
         self._commentary_worker = commentary_worker
         self._innings_summary_manager = innings_summary_manager
+        self._push_notifier = push_notifier
         self.match_id = match_id
         self.team_a = team_a
         self.team_b = team_b
@@ -463,6 +465,10 @@ class DemoSimulator:
             and result.match_dict is not None
         ):
             self._commentary_worker.enqueue_ball(result.ball_dict, result.match_dict)
+
+        # Enqueue asynchronous push notifications (wickets, innings breaks, match completion).
+        if self._push_notifier is not None and result.match_dict is not None:
+            self._push_notifier.enqueue_match_events(result.ball_dict, result.match_dict)
 
         # Trigger asynchronous persisted AI innings summary (G2) on innings/match completion.
         if self._innings_summary_manager is not None and result.match_dict is not None:

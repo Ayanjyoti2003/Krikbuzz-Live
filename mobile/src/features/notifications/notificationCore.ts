@@ -360,3 +360,47 @@ export function attachNotificationListeners(
     }
   };
 }
+
+export interface PushSyncTuple {
+  userId: string;
+  token: string;
+  enabled: boolean;
+}
+
+/**
+ * Computes a stable deduplication key so identical token registrations are not
+ * re-sent to the backend on every render or focus event.
+ */
+export function buildPushSyncKey(tuple: PushSyncTuple | null): string | null {
+  if (!tuple) return null;
+  const userId = normalizeNonEmptyString(tuple.userId);
+  const token = normalizeNonEmptyString(tuple.token);
+  if (!userId || !token) return null;
+  return `${userId}:${tuple.enabled ? "1" : "0"}:${token}`;
+}
+
+export function shouldSyncPushToken(
+  lastSyncedKey: string | null,
+  next: PushSyncTuple | null
+): boolean {
+  const nextKey = buildPushSyncKey(next);
+  if (!nextKey) return false;
+  return nextKey !== lastSyncedKey;
+}
+
+export function attachPushTokenRefreshListener(
+  addTokenListener: (cb: () => void) => NotificationSubscriptionLike,
+  onRefresh: () => void
+): () => void {
+  const sub = addTokenListener(onRefresh);
+  let removed = false;
+  return () => {
+    if (removed) return;
+    removed = true;
+    try {
+      sub.remove();
+    } catch {
+      // Ignore teardown errors during unmount.
+    }
+  };
+}

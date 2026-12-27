@@ -77,3 +77,28 @@ class ChatMessageResponse(BaseModel):
 
 class ChatListResponse(BaseModel):
     messages: list[ChatMessageResponse]
+
+
+# --- Push Notifications ---
+
+PushPlatform = Literal["android", "ios"]
+
+
+class PushTokenRegisterRequest(BaseModel):
+    token: str = Field(min_length=16, max_length=255)
+    platform: PushPlatform = "android"
+    enabled: bool = True
+
+
+class PushTokenDeleteRequest(BaseModel):
+    token: str = Field(min_length=16, max_length=255)
+
+
+class PushTokenPreferenceUpdateRequest(BaseModel):
+    enabled: bool
+
+
+class PushNotificationStatusResponse(BaseModel):
+    registered: bool
+    enabled: bool
+    active_devices: int

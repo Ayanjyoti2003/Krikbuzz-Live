@@ -3,6 +3,7 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -292,5 +293,88 @@ class InningsSummary(Base):
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+
+class PushToken(Base):
+    """Expo push token registered by an authenticated user for a device."""
+
+    __tablename__ = "push_tokens"
+    __table_args__ = (
+        UniqueConstraint("token", name="uq_push_tokens_token"),
+        Index("ix_push_tokens_user_id", "user_id"),
+        Index("ix_push_tokens_enabled_valid", "enabled", "is_valid"),
+        CheckConstraint("platform IN ('android', 'ios')", name="ck_push_tokens_platform_valid"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    token: Mapped[str] = mapped_column(String(255), nullable=False)
+    platform: Mapped[str] = mapped_column(String(16), nullable=False, default="android")
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    is_valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    last_error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+
+class PushNotificationEvent(Base):
+    """Idempotency sentinel preventing duplicate push notifications per match event."""
+
+    __tablename__ = "push_notification_events"
+    __table_args__ = (
+        UniqueConstraint(
+            "match_id",
+            "cycle_number",
+            "event_key",
+            name="uq_push_notification_events_unique",
+        ),
+        Index("ix_push_notification_events_match_cycle", "match_id", "cycle_number"),
+        CheckConstraint("cycle_number >= 1", name="ck_push_events_cycle_positive"),
+        CheckConstraint(
+            "event_type IN ('wicket', 'innings_break', 'match_completed')",
+            name="ck_push_events_type_valid",
+        ),
+        CheckConstraint(
+            "recipients_count >= 0",
+            name="ck_push_events_recipients_non_negative",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    match_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("matches.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    cycle_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    event_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    recipients_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )

@@ -7,6 +7,7 @@ import {
   MATCH_UPDATES_CHANNEL_ID,
   MATCH_UPDATES_CHANNEL_NAME,
   attachNotificationListeners,
+  attachPushTokenRefreshListener,
   buildNotificationBehavior,
   registerForMatchNotifications,
   resolveEasProjectId,
@@ -127,6 +128,27 @@ export function subscribeToNotifications(handlers: {
           }),
       },
       handlers
+    );
+  } catch {
+    return () => {};
+  }
+}
+
+export function getPushPlatform(): "android" | "ios" | null {
+  if (Platform.OS === "android" || Platform.OS === "ios") {
+    return Platform.OS;
+  }
+  return null;
+}
+
+export function subscribeToPushTokenRefresh(onRefresh: () => void): () => void {
+  if (Platform.OS !== "android" && Platform.OS !== "ios") {
+    return () => {};
+  }
+  try {
+    return attachPushTokenRefreshListener(
+      (cb) => Notifications.addPushTokenListener(() => cb()),
+      onRefresh
     );
   } catch {
     return () => {};

@@ -6,6 +6,10 @@ import type {
   ChatMessageResponse,
 } from "../types/chat";
 import type {
+  PushNotificationStatusResponse,
+  PushTokenRegisterRequest,
+} from "../types/notifications";
+import type {
   BallsListResponse,
   InningsSummaryResponse,
   MatchResponse,
@@ -30,7 +34,7 @@ export class ApiError extends Error {
 }
 
 interface RequestOptions {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   token?: string | null;
   signal?: AbortSignal;
@@ -274,6 +278,57 @@ export function createApiClient(
         {
           method: "POST",
           body: { question },
+          signal,
+        }
+      );
+    },
+    registerPushToken(
+      payload: PushTokenRegisterRequest,
+      token: string
+    ): Promise<PushNotificationStatusResponse> {
+      return requestJson<PushNotificationStatusResponse>(
+        "/api/notifications/tokens",
+        {
+          method: "POST",
+          body: payload,
+          token,
+        }
+      );
+    },
+    removePushToken(
+      pushToken: string,
+      token: string
+    ): Promise<PushNotificationStatusResponse> {
+      return requestJson<PushNotificationStatusResponse>(
+        "/api/notifications/tokens",
+        {
+          method: "DELETE",
+          body: { token: pushToken },
+          token,
+        }
+      );
+    },
+    updatePushPreferences(
+      enabled: boolean,
+      token: string
+    ): Promise<PushNotificationStatusResponse> {
+      return requestJson<PushNotificationStatusResponse>(
+        "/api/notifications/preferences",
+        {
+          method: "PATCH",
+          body: { enabled },
+          token,
+        }
+      );
+    },
+    fetchPushStatus(
+      token: string,
+      signal?: AbortSignal
+    ): Promise<PushNotificationStatusResponse> {
+      return requestJson<PushNotificationStatusResponse>(
+        "/api/notifications/status",
+        {
+          token,
           signal,
         }
       );

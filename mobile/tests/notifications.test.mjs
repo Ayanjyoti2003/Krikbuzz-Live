@@ -294,4 +294,70 @@ await test("stored preferences and foreground behavior helpers match SDK 58 cont
   assert.equal("shouldShowAlert" in on, false);
 });
 
+await test("push sync key deduplicates identical registrations and detects user/token/pref changes", () => {
+  const k1 = notifications.buildPushSyncKey({
+    userId: "user-1",
+    token: "ExponentPushToken[abc12345]",
+    enabled: true,
+  });
+  assert.equal(
+    notifications.shouldSyncPushToken(k1, {
+      userId: "user-1",
+      token: "ExponentPushToken[abc12345]",
+      enabled: true,
+    }),
+    false
+  );
+  assert.equal(
+    notifications.shouldSyncPushToken(k1, {
+      userId: "user-1",
+      token: "ExponentPushToken[refreshed99]",
+      enabled: true,
+    }),
+    true
+  );
+  assert.equal(
+    notifications.shouldSyncPushToken(k1, {
+      userId: "user-2",
+      token: "ExponentPushToken[abc12345]",
+      enabled: true,
+    }),
+    true
+  );
+  assert.equal(
+    notifications.shouldSyncPushToken(k1, {
+      userId: "user-1",
+      token: "ExponentPushToken[abc12345]",
+      enabled: false,
+    }),
+    true
+  );
+  assert.equal(notifications.shouldSyncPushToken(k1, null), false);
+});
+
+await test("token refresh listener fires callback and cleans up idempotently", () => {
+  let cb = null;
+  let calls = 0;
+  let removed = 0;
+  const cleanup = notifications.attachPushTokenRefreshListener(
+    (listener) => {
+      cb = listener;
+      return {
+        remove: () => {
+          removed += 1;
+        },
+      };
+    },
+    () => {
+      calls += 1;
+    }
+  );
+  cb();
+  cb();
+  assert.equal(calls, 2);
+  cleanup();
+  cleanup();
+  assert.equal(removed, 1);
+});
+
 console.log(`\nALL ${passed} MOBILE NOTIFICATION TESTS PASSED`);

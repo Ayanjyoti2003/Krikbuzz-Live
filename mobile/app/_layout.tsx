@@ -1,18 +1,24 @@
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { LaunchSplashOverlay } from "@/components/LaunchSplashOverlay";
 import { SoundSettingsProvider } from "@/features/audio";
 import { AuthProvider } from "@/features/auth";
 import { NotificationSettingsProvider } from "@/features/notifications";
 import { colors } from "@/theme/colors";
 
+void SplashScreen.preventAutoHideAsync().catch(() => {
+  // Ignore when splash screen auto-hide is unavailable (e.g., web).
+});
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <SoundSettingsProvider>
-        <NotificationSettingsProvider>
-          <AuthProvider>
+        <AuthProvider>
+          <NotificationSettingsProvider>
             <StatusBar style="light" />
             <Stack
               screenOptions={{
@@ -41,8 +47,9 @@ export default function RootLayout() {
                 options={{ title: "Match Centre" }}
               />
             </Stack>
-          </AuthProvider>
-        </NotificationSettingsProvider>
+            <LaunchSplashOverlay />
+          </NotificationSettingsProvider>
+        </AuthProvider>
       </SoundSettingsProvider>
     </SafeAreaProvider>
   );

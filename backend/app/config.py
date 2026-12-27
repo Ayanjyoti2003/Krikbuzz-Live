@@ -92,6 +92,13 @@ class Settings(BaseSettings):
     WS_MAX_PENDING_MESSAGES: int = Field(default=1000, gt=0)
     WS_SEND_TIMEOUT_SECONDS: float = Field(default=5.0, gt=0)
 
+    # Expo Push Notifications (FCM V1 via official Expo Push HTTPS API)
+    PUSH_NOTIFICATIONS_ENABLED: bool = True
+    EXPO_PUSH_ACCESS_TOKEN: str = ""
+    EXPO_PUSH_API_URL: str = "https://exp.host/--/api/v2/push/send"
+    EXPO_PUSH_TIMEOUT_SECONDS: float = Field(default=8.0, gt=0)
+    PUSH_QUEUE_MAXSIZE: int = Field(default=128, gt=0)
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

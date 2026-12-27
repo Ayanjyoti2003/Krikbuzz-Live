@@ -7,6 +7,8 @@ from app.models.features import (
     Prediction,
     PredictionBucket,
     PredictionStatus,
+    PushNotificationEvent,
+    PushToken,
     ScoredOver,
 )
 from app.models.match import Ball, ExtraType, Match, MatchStatus
@@ -25,6 +27,8 @@ __all__ = [
     "Prediction",
     "PredictionBucket",
     "PredictionStatus",
+    "PushNotificationEvent",
+    "PushToken",
     "ScoredOver",
     "User",
     "UserRole",

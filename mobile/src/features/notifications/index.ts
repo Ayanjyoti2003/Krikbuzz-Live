@@ -4,12 +4,15 @@ export {
   MATCH_UPDATES_CHANNEL_NAME,
   NOTIFICATION_PREFS_STORAGE_KEY,
   attachNotificationListeners,
+  attachPushTokenRefreshListener,
   buildNotificationBehavior,
+  buildPushSyncKey,
   ensureMatchUpdatesChannel,
   extractMatchIdFromNotificationData,
   parseStoredNotificationPrefs,
   registerForMatchNotifications,
   resolveEasProjectId,
+  shouldSyncPushToken,
   type NotificationBehaviorConfig,
   type NotificationClientDeps,
   type NotificationListenerDeps,
@@ -22,6 +25,7 @@ export {
   type NotificationRegistrationStatus,
   type NotificationSubscriptionLike,
   type NotificationTapPayload,
+  type PushSyncTuple,
 } from "./notificationCore";
 export {
   NotificationSettingsProvider,

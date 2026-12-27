@@ -7,6 +7,7 @@ from app.services.ai_provider import AIQuotaCoordinator, GroqAIProvider
 from app.services.chat import SlidingWindowRateLimiter
 from app.services.commentary_worker import CommentaryWorker
 from app.services.innings_summary import InningsSummaryManager
+from app.services.notifications import PushNotifier
 from app.services.simulator import DemoSimulator
 from app.services.ws_hub import MatchWebSocketHub
 
@@ -76,6 +77,15 @@ chat_rate_limiter = SlidingWindowRateLimiter(
     window_seconds=settings.CHAT_RATE_LIMIT_WINDOW_SECONDS,
 )
 
+push_notifier = PushNotifier(
+    session_factory=SessionLocal,
+    enabled=settings.PUSH_NOTIFICATIONS_ENABLED,
+    expo_api_url=settings.EXPO_PUSH_API_URL,
+    expo_access_token=settings.EXPO_PUSH_ACCESS_TOKEN,
+    timeout_seconds=settings.EXPO_PUSH_TIMEOUT_SECONDS,
+    maxsize=settings.PUSH_QUEUE_MAXSIZE,
+)
+
 demo_simulator = DemoSimulator(
     session_factory=SessionLocal,
     hub=ws_hub,
@@ -87,4 +97,5 @@ demo_simulator = DemoSimulator(
     seed=settings.SIMULATOR_SEED,
     commentary_worker=commentary_worker if settings.COMMENTARY_WORKER_ENABLED else None,
     innings_summary_manager=innings_summary_manager,
+    push_notifier=push_notifier if settings.PUSH_NOTIFICATIONS_ENABLED else None,
 )

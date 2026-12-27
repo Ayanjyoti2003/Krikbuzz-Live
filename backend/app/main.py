@@ -15,11 +15,12 @@ from app.core.runtime import (
     demo_simulator,
     innings_summary_manager,
     moderation_ai_provider,
+    push_notifier,
     ws_hub,
 )
 from app.database import SessionLocal, engine
 import app.models  # noqa: F401 - register all ORM models
-from app.routers import admin, ai, auth, chat, matches, predictions, ws
+from app.routers import admin, ai, auth, chat, matches, notifications, predictions, ws
 from app.services.match_service import ensure_match
 
 logger = logging.getLogger(__name__)
@@ -62,6 +63,7 @@ async def lifespan(app: FastAPI):
     app.state.commentary_worker = commentary_worker
     app.state.innings_summary_manager = innings_summary_manager
     app.state.chat_rate_limiter = chat_rate_limiter
+    app.state.push_notifier = push_notifier
     app.state.demo_simulator = demo_simulator
 
     if settings.SIMULATOR_ENABLED:
@@ -74,6 +76,8 @@ async def lifespan(app: FastAPI):
         if ready:
             if settings.COMMENTARY_WORKER_ENABLED:
                 await commentary_worker.start()
+            if settings.PUSH_NOTIFICATIONS_ENABLED:
+                await push_notifier.start()
             await demo_simulator.start()
         else:
             logger.warning("Demo simulator not started because schema is not ready.")
@@ -81,6 +85,7 @@ async def lifespan(app: FastAPI):
     yield
 
     await demo_simulator.stop()
+    await push_notifier.stop()
     await innings_summary_manager.stop()
     await commentary_worker.stop()
     await ws_hub.shutdown()
@@ -108,6 +113,7 @@ app.include_router(matches.router)
 app.include_router(ai.router)
 app.include_router(predictions.router)
 app.include_router(chat.router)
+app.include_router(notifications.router)
 app.include_router(ws.router)
 
 
